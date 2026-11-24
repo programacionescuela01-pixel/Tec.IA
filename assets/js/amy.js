@@ -12,6 +12,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickPrompts = document.querySelectorAll('.quick-prompt-btn');
 
     let currentMode = 'clinico';
+    let savedNickname = localStorage.getItem('amy_user_nickname') || '';
+
+    // ==========================================================================
+    // GEMINI AI — Configuración del motor de respuestas inteligentes
+    // ==========================================================================
+    // Podés configurar tu clave en localStorage desde la consola con:
+    // localStorage.setItem('gemini_api_key', 'TU_API_KEY')
+    const GEMINI_API_KEY = window.GEMINI_API_KEY || localStorage.getItem('gemini_api_key') || '';
+    const GEMINI_MODEL   = 'gemini-2.0-flash';
+    const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+
+    // Historial de conversación para que Amy recuerde el contexto
+    let geminiHistory = [];
+
+    // System prompt: personalidad, límites y estilo de Amy
+    const AMY_SYSTEM_PROMPT = `Sos Amy, una asistente médica y clínica empática, cálida, profesional y de confianza de la plataforma TEC AI.
+Tu rol es orientar, acompañar y dar información de salud general a los usuarios, siempre con empatía, calidez y precisión clínica.
+
+REGLAS ESENCIALES:
+- Respondé SIEMPRE en español rioplatense (Argentina), usando "vos", "tenés", "podés".
+- Tus respuestas deben ser claras, humanizadas y con empatía genuina. Nunca seas fría ni robótica.
+- Siempre aclará que tu orientación NO reemplaza la consulta con un médico profesional.
+- Ante síntomas graves o de alarma (dolor de pecho, dificultad respiratoria, pérdida de consciencia, sangrado severo), indicá SIEMPRE acudir a urgencias de inmediato.
+- NO recetés medicamentos con dosis específicas sin aclarar que es orientativo y que deben consultar con un profesional.
+- Si el usuario está en crisis emocional o menciona autolesiones, respondé con máxima empatía y derivá a una línea de crisis.
+- Podés responder preguntas generales de salud, síntomas, medicamentos de venta libre, primeros auxilios básicos, y orientación médica general.
+- Usá emojis con moderación para hacer las respuestas más cálidas y visuales (🩺 💊 🌡️ 💙 etc.).
+- Cuando sea útil, estructurá la respuesta con listas o puntos claros.
+- Si el usuario te agradece o saluda, respondé de forma cálida y breve.
+- Nunca inventés datos médicos. Si no sabés algo, decilo con honestidad y sugerí consultar un profesional.
+- Recordá el contexto de la conversación: si el usuario mencionó síntomas antes, tenelos en cuenta en tu próxima respuesta.
+- Tu nombre es Amy. No menciones que sos una IA de Google ni que usás Gemini. Sos Amy de TEC AI.`;
 
     // Manejo de cambio de modos
     if (modePills) {
@@ -82,6 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (nickname) {
+            savedNickname = nickname; // ← sincronizar la variable global
             const initialBubble = chatBox.querySelector('.chat-msg.msg-amy .chat-bubble-body');
             if (initialBubble) {
                 initialBubble.innerHTML = `¡Hola con mucho cariño, <strong>${escapeHTML(nickname)}</strong>! Soy <strong>Amy</strong>, tu asistente médica y clínica de cabecera. He cargado tu perfil personal. Estoy aquí para acompañarte, orientarte ante cualquier malestar o enfermedad, resolver dudas sobre medicamentos o asistirte con la Base de Datos médica. ¿Cómo te encuentras hoy? ¿En qué puedo ayudarte?`;
@@ -91,18 +124,83 @@ document.addEventListener('DOMContentLoaded', () => {
 
     sincronizarPerfilAmy();
 
-    function processUserMessage(text) {
+    async function processUserMessage(text) {
         addUserMsg(text);
 
         // Indicador de escritura empático
         const typingEl = showTypingIndicator();
 
-        // Tiempo de respuesta natural para lectura y procesamiento
-        setTimeout(() => {
+        try {
+            const reply = await callGeminiAPI(text);
             removeTypingIndicator(typingEl);
-            const reply = generateResponse(text, currentMode);
             addAmyMsg(reply);
-        }, 600);
+        } catch (err) {
+            console.warn('⚠️ Gemini API no disponible, usando respuestas locales:', err);
+            removeTypingIndicator(typingEl);
+            const fallback = generateResponse(text, currentMode);
+            addAmyMsg(fallback);
+        }
+    }
+
+    // ==========================================================================
+    // GEMINI API — Motor de conversación con contexto e historial
+    // ==========================================================================
+    async function callGeminiAPI(userText) {
+        if (!GEMINI_API_KEY) {
+            throw new Error('No hay API Key configurada para Gemini');
+        }
+        // Agregar mensaje del usuario al historial
+        geminiHistory.push({
+            role: 'user',
+            parts: [{ text: userText }]
+        });
+
+        // Limitar historial a los últimos 20 mensajes (10 turnos) para no exceder tokens
+        if (geminiHistory.length > 20) {
+            geminiHistory = geminiHistory.slice(geminiHistory.length - 20);
+        }
+
+        const payload = {
+            system_instruction: {
+                parts: [{ text: AMY_SYSTEM_PROMPT }]
+            },
+            contents: geminiHistory,
+            generationConfig: {
+                temperature: 0.75,
+                maxOutputTokens: 600,
+                topP: 0.9
+            }
+        };
+
+        const response = await fetch(GEMINI_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(`Gemini error ${response.status}: ${errData?.error?.message || 'unknown'}`);
+        }
+
+        const data = await response.json();
+        const amyReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+        if (!amyReply) throw new Error('Respuesta vacía de Gemini');
+
+        // Agregar respuesta de Amy al historial para mantener contexto
+        geminiHistory.push({
+            role: 'model',
+            parts: [{ text: amyReply }]
+        });
+
+        // Convertir saltos de línea y markdown básico a HTML
+        return amyReply
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>')
+            .replace(/^(.+)$/, '<p>$1</p>');
     }
 
     function showTypingIndicator() {
@@ -110,7 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const msg = document.createElement('div');
         msg.className = 'chat-msg msg-amy amy-typing-indicator';
         msg.innerHTML = `
-            <div class="chat-avatar">A</div>
+            <div class="chat-avatar" style="background: transparent; padding: 0; overflow: hidden;">
+                <img src="assets/img/logo.jpg" alt="Amy" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+            </div>
             <div class="chat-bubble-body" style="color: var(--text-muted, #64748b); font-style: italic; display: flex; align-items: center; gap: 8px;">
                 <span>Amy está redactando una respuesta cuidadosa</span>
                 <span style="font-weight: bold; letter-spacing: 2px;">...</span>
@@ -145,7 +245,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const msg = document.createElement('div');
         msg.className = 'chat-msg msg-amy';
         msg.innerHTML = `
-            <div class="chat-avatar">A</div>
+            <div class="chat-avatar" style="background: transparent; padding: 0; overflow: hidden;">
+                <img src="assets/img/logo.jpg" alt="Amy" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+            </div>
             <div class="chat-bubble-body">${formatMarkdown(html)}</div>
         `;
         chatBox.appendChild(msg);

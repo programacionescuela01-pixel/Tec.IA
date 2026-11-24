@@ -13,7 +13,7 @@
     <header class="navbar">
         <div class="nav-container">
             <a href="amy.html" class="brand-tab" id="brand-amy-logo">
-                <div class="logo-badge-amy">A</div>
+                <img src="assets/img/logo.jpg" alt="Logo Amy" class="logo-badge-amy">
                 <span>Amy</span>
             </a>
             
@@ -146,20 +146,20 @@
                 <div>
                     <div class="badge" style="margin-bottom: 0.4rem;">⚡ Asistente en Tiempo Real</div>
                     <h2>Interactúa con Amy en Directo</h2>
-                    <p style="color: var(--text-muted); font-size: 0.95rem;">Prueba los módulos de consulta clínica, Base de Datos (BD) y Contenido Dinámico (CD).</p>
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">Interactuá con Amy, tu asistente clínica inteligente, en tiempo real.</p>
                 </div>
 
                 <div class="mode-pills-row">
                     <button class="mode-pill active" data-mode="clinico">🩺 Asistente Clínico</button>
-                    <button class="mode-pill" data-mode="bd">🗄️ Base de Datos (BD)</button>
-                    <button class="mode-pill" data-mode="cd">⚡ Contenido Dinámico (CD)</button>
                 </div>
             </div>
 
             <!-- Chat Stream Area -->
             <div class="chat-box-area" id="amy-chat-box">
                 <div class="chat-msg msg-amy">
-                    <div class="chat-avatar">A</div>
+                    <div class="chat-avatar" style="background: transparent; padding: 0; overflow: hidden;">
+                        <img src="assets/img/logo.jpg" alt="Amy" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+                    </div>
                     <div class="chat-bubble-body">
                         ¡Hola! Soy <strong>Amy</strong>, tu asistente clínica especializada. Estoy lista para asistirte con historias clínicas, guías médicas actualizadas o consultas a la Base de Datos del hospital. ¿En qué puedo colaborar contigo hoy?
                     </div>
@@ -171,7 +171,6 @@
                 <button class="quick-prompt-btn" data-query="Resume la historia clínica del Paciente S.C. para hoy">📋 Resumen Paciente S.C.</button>
                 <button class="quick-prompt-btn" data-query="¿Cuáles son las guías de evidencia médica para hipertensión nivel 2?">📖 Guías médicas hipertensión</button>
                 <button class="quick-prompt-btn" data-query="Realizar análisis predictivo de riesgo para paciente con 120 bpm">📈 Análisis predictivo riesgo</button>
-                <button class="quick-prompt-btn" data-query="Consultar disponibilidad en Base de Datos (BD) de camas de terapia">🗄️ Consultar BD camas</button>
             </div>
 
             <!-- Input Bar -->
@@ -300,7 +299,7 @@
             <div class="footer-top-grid">
                 <div class="footer-brand-col">
                     <a href="index.html" class="brand-tab" style="display: inline-flex; text-decoration: none;">
-                        <div class="logo-badge-amy">A</div>
+                        <img src="assets/img/logo.jpg" alt="Logo Amy" class="logo-badge-amy">
                         <span style="font-weight: 700; color: var(--text-navy); font-size: 1.2rem; margin-left: 8px;">Amy AI</span>
                     </a>
                     <p>Asistente clínico inteligente y ecosistema TEC AI. Soluciones avanzadas de inteligencia artificial orientadas a la medicina, salud hospitalaria y optimización de flujos profesionales.</p>

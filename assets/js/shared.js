@@ -211,7 +211,7 @@ function initMobileNavigation() {
         drawerHeader.className = 'nav-drawer-header';
         drawerHeader.innerHTML = `
             <div class="nav-drawer-brand">
-                <div class="logo-badge-amy">A</div>
+                <img src="assets/img/logo.jpg" alt="Logo Amy" class="logo-badge-amy">
                 <span>Amy AI</span>
             </div>
             <button class="nav-drawer-close" id="nav-drawer-close" type="button" aria-label="Cerrar menú">

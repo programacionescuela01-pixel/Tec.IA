@@ -48,6 +48,13 @@
     margin-bottom: 1rem;
     text-decoration: none;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    overflow: hidden;
+}
+
+.login-brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .login-brand-logo:hover {
